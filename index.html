@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Fruit Merge - Fusão de Frutas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', cursive;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 100vh;
+            max-height: 800px;
+        }
+
+        #gameCanvas {
+            background: linear-gradient(180deg, #e8f5e9 0%, #c8e6c9 50%, #8d6e63 100%);
+            border: 8px solid #6d4c41;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #menuScreen, #gameOverScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.98);
+            border: 6px solid #ff6b6b;
+            border-radius: 30px;
+            padding: 40px;
+            text-align: center;
+            z-index: 10;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.4);
+            min-width: 300px;
+        }
+
+        h1 {
+            color: #ff6b6b;
+            font-size: 48px;
+            text-shadow: 3px 3px 0px #fff59d;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            margin: 15px 0;
+            padding: 18px 35px;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 6px 0 #c44569;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 0 #c44569;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 #c44569;
+        }
+
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 50px;
+            border: 4px solid #ff6b6b;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b6b;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 5;
+        }
+
+        #nextFruit {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px;
+            border-radius: 20px;
+            border: 4px solid #4ecdc4;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 5;
+            text-align: center;
+        }
+
+        #nextFruit canvas {
+            display: block;
+            width: 60px;
+            height: 60px;
+        }
+
+        #nextFruit div {
+            font-size: 12px;
+            font-weight: bold;
+            color: #4ecdc4;
+            margin-top: 5px;
+        }
+
+        #fullscreenBtn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 4px solid #4ecdc4;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+
+        #fullscreenBtn:hover {
+            transform: scale(1.1);
+        }
+
+        .info {
+            color: #666;
+            font-size: 16px;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        #dropLine {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: rgba(255, 107, 107, 0.5);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 36px; }
+            .btn { font-size: 20px; padding: 15px 30px; }
+            #score { font-size: 20px; padding: 12px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="score">🍎 Pontos: 0</div>
+        
+        <div id="nextFruit">
+            <canvas id="nextCanvas"></canvas>
+            <div>PRÓXIMA</div>
+        </div>
+        
+        <div id="dropLine"></div>
+        
+        <div id="menuScreen">
+            <h1>🍉 FRUIT MERGE 🍊</h1>
+            <button class="btn" onclick="startGame()">🎮 JOGAR</button>
+            <div class="info">
+                🎯 Solte frutas para combinar<br>
+                🍓 Mesmas frutas = fusão!<br>
+                🍇 Crie frutas maiores<br>
+                🏆 Faça a melancia gigante!
+            </div>
+        </div>
+
+        <div id="gameOverScreen" style="display: none;">
+            <h1>FIM DE JOGO! 🎮</h1>
+            <div id="finalScore" style="font-size: 32px; color: #ff6b6b; margin: 20px 0; font-weight: bold;"></div>
+            <div id="highScoreDisplay" style="font-size: 24px; color: #4ecdc4; margin: 10px 0;"></div>
+            <button class="btn" onclick="location.reload()">🔄 JOGAR NOVAMENTE</button>
+        </div>
+
+        <button id="fullscreenBtn" onclick="toggleFullscreen()">⛶</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const nextCanvas = document.getElementById('nextCanvas');
+        const nextCtx = nextCanvas.getContext('2d');
+        
+        // Configuração do canvas
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            nextCanvas.width = 60;
+            nextCanvas.height = 60;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Audio Context
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(freq, duration, type = 'sine', vol = 0.3) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.frequency.value = freq;
+            osc.type = type;
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playDropSound() {
+            playSound(300, 0.1, 'sine');
+        }
+
+        function playMergeSound(level) {
+            playSound(400 + level * 100, 0.2, 'square');
+        }
+
+        function playGameOverSound() {
+            playSound(200, 0.5, 'sawtooth', 0.4);
+        }
+
+        // Definição das frutas
+        const fruits = [
+            { name: 'cereja', emoji: '🍒', size: 25, color: '#ff6b6b', points: 1 },
+            { name: 'morango', emoji: '🍓', size: 35, color: '#ff4757', points: 3 },
+            { name: 'uva', emoji: '🍇', size: 45, color: '#a29bfe', points: 6 },
+            { name: 'laranja', emoji: '🍊', size: 55, color: '#ffa502', points: 10 },
+            { name: 'limão', emoji: '🍋', size: 60, color: '#eccc68', points: 15 },
+            { name: 'kiwi', emoji: '🥝', size: 70, color: '#7bed9f', points: 21 },
+            { name: 'tomate', emoji: '🍅', size: 75, color: '#ff6348', points: 28 },
+            { name: 'pêssego', emoji: '🍑', size: 85, color: '#ff9ff3', points: 36 },
+            { name: 'abacaxi', emoji: '🍍', size: 95, color: '#feca57', points: 45 },
+            { name: 'maçã', emoji: '🍎', size: 100, color: '#ee5a6f', points: 55 },
+            { name: 'melancia', emoji: '🍉', size: 120, color: '#26de81', points: 100 }
+        ];
+
+        // Game state
+        let gameRunning = false;
+        let score = 0;
+        let highScore = localStorage.getItem('fruitHighScore') || 0;
+        let droppedFruits = [];
+        let currentFruit = null;
+        let nextFruit = null;
+        let mouseX = canvas.width / 2;
+        let gravity = 0.5;
+        let gameOverTimer = 0;
+        const groundY = canvas.height - 50;
+        const topLine = 150;
+
+        class Fruit {
+            constructor(x, y, level, dropped = false) {
+                this.x = x;
+                this.y = y;
+                this.level = level;
+                this.data = fruits[level];
+                this.radius = this.data.size;
+                this.vx = 0;
+                this.vy = 0;
+                this.dropped = dropped;
+                this.merged = false;
+                this.scale = dropped ? 0.5 : 1;
+            }
+
+            update() {
+                if (!this.dropped) return;
+
+                // Animação de entrada
+                if (this.scale < 1) {
+                    this.scale += 0.05;
+                }
+
+                // Gravidade
+                this.vy += gravity;
+                this.y += this.vy;
+                this.x += this.vx;
+
+                // Chão
+                if (this.y + this.radius > groundY) {
+                    this.y = groundY - this.radius;
+                    this.vy *= -0.5;
+                    this.vx *= 0.95;
+                }
+
+                // Paredes
+                if (this.x - this.radius < 0) {
+                    this.x = this.radius;
+                    this.vx *= -0.8;
+                }
+                if (this.x + this.radius > canvas.width) {
+                    this.x = canvas.width - this.radius;
+                    this.vx *= -0.8;
+                }
+
+                // Atrito
+                this.vx *= 0.99;
+                this.vy *= 0.99;
+            }
+
+            draw(context = ctx) {
+                context.save();
+                context.translate(this.x, this.y);
+                context.scale(this.scale, this.scale);
+
+                // Sombra
+                context.shadowBlur = 10;
+                context.shadowColor = 'rgba(0,0,0,0.3)';
+
+                // Círculo da fruta
+                context.fillStyle = this.data.color;
+                context.beginPath();
+                context.arc(0, 0, this.radius, 0, Math.PI * 2);
+                context.fill();
+
+                // Brilho
+                const gradient = context.createRadialGradient(-this.radius/3, -this.radius/3, 0, 0, 0, this.radius);
+                gradient.addColorStop(0, 'rgba(255,255,255,0.4)');
+                gradient.addColorStop(1, 'rgba(255,255,255,0)');
+                context.fillStyle = gradient;
+                context.beginPath();
+                context.arc(0, 0, this.radius, 0, Math.PI * 2);
+                context.fill();
+
+                // Emoji
+                context.shadowBlur = 0;
+                context.font = `${this.radius * 1.5}px Arial`;
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillText(this.data.emoji, 0, 0);
+
+                context.restore();
+            }
+
+            checkCollision(other) {
+                const dx = this.x - other.x;
+                const dy = this.y - other.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                return distance < this.radius + other.radius;
+            }
+
+            resolveCollision(other) {
+                const dx = other.x - this.x;
+                const dy = other.y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < this.radius + other.radius && distance > 0) {
+                    const angle = Math.atan2(dy, dx);
+                    const sin = Math.sin(angle);
+                    const cos = Math.cos(angle);
+
+                    // Separate fruits
+                    const overlap = (this.radius + other.radius - distance) / 2;
+                    this.x -= overlap * cos;
+                    this.y -= overlap * sin;
+                    other.x += overlap * cos;
+                    other.y += overlap * sin;
+
+                    // Bounce
+                    const vx1 = this.vx * cos + this.vy * sin;
+                    const vy1 = this.vy * cos - this.vx * sin;
+                    const vx2 = other.vx * cos + other.vy * sin;
+                    const vy2 = other.vy * cos - other.vx * sin;
+
+                    this.vx = vx2 * cos - vy1 * sin;
+                    this.vy = vy1 * cos + vx2 * sin;
+                    other.vx = vx1 * cos - vy2 * sin;
+                    other.vy = vy2 * cos + vx1 * sin;
+
+                    this.vx *= 0.8;
+                    this.vy *= 0.8;
+                    other.vx *= 0.8;
+                    other.vy *= 0.8;
+                }
+            }
+        }
+
+        function createRandomFruit() {
+            const maxLevel = Math.min(4, Math.floor(score / 100));
+            return new Fruit(mouseX, 100, Math.floor(Math.random() * (maxLevel + 1)));
+        }
+
+        function startGame() {
+            gameRunning = true;
+            document.getElementById('menuScreen').style.display = 'none';
+            score = 0;
+            droppedFruits = [];
+            currentFruit = createRandomFruit();
+            nextFruit = createRandomFruit();
+            gameOverTimer = 0;
+            gameLoop();
+        }
+
+        // Input handling
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            if (currentFruit && !currentFruit.dropped) {
+                currentFruit.x = Math.max(currentFruit.radius, Math.min(canvas.width - currentFruit.radius, mouseX));
+            }
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.touches[0].clientX - rect.left;
+            if (currentFruit && !currentFruit.dropped) {
+                currentFruit.x = Math.max(currentFruit.radius, Math.min(canvas.width - currentFruit.radius, mouseX));
+            }
+        });
+
+        canvas.addEventListener('click', dropFruit);
+        canvas.addEventListener('touchend', dropFruit);
+
+        function dropFruit() {
+            if (!gameRunning || !currentFruit || currentFruit.dropped) return;
+            
+            currentFruit.dropped = true;
+            droppedFruits.push(currentFruit);
+            playDropSound();
+            
+            currentFruit = nextFruit;
+            nextFruit = createRandomFruit();
+        }
+
+        function checkMerges() {
+            for (let i = 0; i < droppedFruits.length; i++) {
+                if (droppedFruits[i].merged) continue;
+                
+                for (let j = i + 1; j < droppedFruits.length; j++) {
+                    if (droppedFruits[j].merged) continue;
+                    
+                    const fruit1 = droppedFruits[i];
+                    const fruit2 = droppedFruits[j];
+                    
+                    if (fruit1.level === fruit2.level && fruit1.checkCollision(fruit2)) {
+                        if (fruit1.level < fruits.length - 1) {
+                            const newX = (fruit1.x + fruit2.x) / 2;
+                            const newY = (fruit1.y + fruit2.y) / 2;
+                            const newFruit = new Fruit(newX, newY, fruit1.level + 1, true);
+                            
+                            fruit1.merged = true;
+                            fruit2.merged = true;
+                            
+                            droppedFruits.push(newFruit);
+                            score += newFruit.data.points;
+                            
+                            playMergeSound(newFruit.level);
+                            createMergeParticles(newX, newY, fruit1.data.color);
+                        }
+                    }
+                }
+            }
+            
+            droppedFruits = droppedFruits.filter(f => !f.merged);
+        }
+
+        let particles = [];
+
+        function createMergeParticles(x, y, color) {
+            for (let i = 0; i < 15; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10 - 3,
+                    size: Math.random() * 8 + 4,
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.3;
+                p.life -= 0.02;
+                p.size *= 0.97;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function checkGameOver() {
+            for (let fruit of droppedFruits) {
+                if (fruit.y - fruit.radius < topLine) {
+                    gameOverTimer++;
+                    if (gameOverTimer > 60) {
+                        gameOver();
+                        return;
+                    }
+                    return;
+                }
+            }
+            gameOverTimer = 0;
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            playGameOverSound();
+            
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('fruitHighScore', highScore);
+            }
+            
+            document.getElementById('finalScore').textContent = `🍎 ${score} pontos`;
+            document.getElementById('highScoreDisplay').textContent = `🏆 Recorde: ${highScore}`;
+            document.getElementById('gameOverScreen').style.display = 'block';
+        }
+
+        function drawNextFruit() {
+            if (!nextFruit) return;
+            nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+            const tempFruit = new Fruit(30, 30, nextFruit.level);
+            tempFruit.radius = 25;
+            tempFruit.draw(nextCtx);
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            // Clear
+            ctx.fillStyle = '#e8f5e9';
+            ctx.fillRect(0, 0, canvas.width, topLine);
+            ctx.fillStyle = '#c8e6c9';
+            ctx.fillRect(0, topLine, canvas.width, groundY - topLine);
+            ctx.fillStyle = '#8d6e63';
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+            // Top danger line
+            ctx.strokeStyle = gameOverTimer > 0 ? '#ff4757' : '#ff6b6b';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 5]);
+            ctx.beginPath();
+            ctx.moveTo(0, topLine);
+            ctx.lineTo(canvas.width, topLine);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Update physics
+            droppedFruits.forEach(fruit => fruit.update());
+
+            // Collision detection
+            for (let i = 0; i < droppedFruits.length; i++) {
+                for (let j = i + 1; j < droppedFruits.length; j++) {
+                    if (droppedFruits[i].checkCollision(droppedFruits[j])) {
+                        droppedFruits[i].resolveCollision(droppedFruits[j]);
+                    }
+                }
+            }
+
+            checkMerges();
+            updateParticles();
+
+            // Draw
+            droppedFruits.forEach(fruit => fruit.draw());
+            drawParticles();
+            
+            if (currentFruit && !currentFruit.dropped) {
+                currentFruit.draw();
+                
+                // Drop line
+                const dropLine = document.getElementById('dropLine');
+                dropLine.style.left = currentFruit.x + 'px';
+            }
+
+            drawNextFruit();
+            checkGameOver();
+
+            document.getElementById('score').textContent = `🍎 Pontos: ${score}`;
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+    </script>
+</body>
+</html>
